@@ -113,6 +113,13 @@ dotnet test                                   # todos
 cd cenario2-react && npm ci && npm test  # componente e cálculo do simulador (Node 18+)
 ```
 
+**Testes do front sem instalar Node** (só Docker). O código é copiado para dentro do container, sem alterar os seus arquivos. Rode na raiz do repositório:
+
+```bash
+# Linux / macOS / PowerShell
+docker run --rm -v "${PWD}/cenario2-react:/src:ro" node:22 sh -c "mkdir /app && tar -C /src --exclude=node_modules -cf - . | tar -C /app -xf - && cd /app && npm ci && npm test"
+```
+
 ### Encerrar
 
 ```bash
