@@ -1,0 +1,12 @@
+{
+  "name": "simulador-pedido-refatorado",
+  "private": true,
+  "type": "module",
+  "description": "Cenário 2 - refatoração do componente SimuladorPedido (React)",
+  "scripts": {
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}
