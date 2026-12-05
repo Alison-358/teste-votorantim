@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Núcleo do negócio: nenhuma dependência de framework, banco ou HTTP. -->
+</Project>
