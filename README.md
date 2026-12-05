@@ -1,6 +1,6 @@
 # Desafio Técnico — Revisão de Código (Cenários 1 e 2)
 
-[![CI](https://github.com/Alison-358/desafio-tecnico-votorantim/actions/workflows/ci.yml/badge.svg)](https://github.com/Alison-358/desafio-tecnico-votorantim/actions/workflows/ci.yml)
+[![CI](https://github.com/Alison-358/teste-votorantim/actions/workflows/ci.yml/badge.svg)](https://github.com/Alison-358/teste-votorantim/actions/workflows/ci.yml)
 
 O enunciado completo, com um checklist que aponta onde cada atividade foi respondida, está em [`docs/DESAFIO.md`](docs/DESAFIO.md).
 
