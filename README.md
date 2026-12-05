@@ -14,7 +14,7 @@ Entrega:
 | `tests/Propostas.UnitTests` | 41 testes unitários (sem banco): domínio, casos de uso, controller e arquitetura |
 | `tests/Propostas.IntegrationTests` | 10 testes de integração contra **SQL Server real** (Testcontainers): migrations, repositório, concorrência e API HTTP com JWT |
 | `.github/workflows/ci.yml` | CI: build, testes unitários, integração, testes do React e smoke test do `docker compose` a cada push |
-| `cenario2-react` | **Cenário 2**: componente `SimuladorPedido` refatorado + testes do cálculo (`node --test`) |
+| `cenario2-react` | **Cenário 2**: componente `SimuladorPedido` refatorado + 18 testes (componente e cálculo, Vitest + React Testing Library) |
 | `docker-compose.yml` | Sobe SQL Server + API com um comando |
 
 ## Arquitetura
@@ -110,7 +110,7 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/propo
 dotnet test tests/Propostas.UnitTests         # unitários: ~1s, não precisa de Docker
 dotnet test tests/Propostas.IntegrationTests  # integração: sobe um SQL Server real (precisa do Docker rodando)
 dotnet test                                   # todos
-cd cenario2-react && node --test  # cálculo do simulador (Node 18+)
+cd cenario2-react && npm ci && npm test  # componente e cálculo do simulador (Node 18+)
 ```
 
 ### Encerrar
@@ -188,7 +188,7 @@ Os demais métodos também foram refatorados (`Obter`, `Criar`, `Atualizar`, `Ex
 
 ### Testes automatizados
 
-Como o time não tem QA dedicado, os próprios devs garantem a qualidade. Por isso há dois níveis de teste, e os dois rodam no CI a cada push:
+Os testes estão organizados em dois níveis, e os dois rodam no CI a cada push:
 
 | Nível | Projeto | O que garante | Velocidade |
 |---|---|---|---|
@@ -255,5 +255,5 @@ Como o time não tem QA dedicado, os próprios devs garantem a qualidade. Por is
 - `cenario2-react/src/api.js` — chamadas ao BFF, sem API key, com tratamento de erro, preços em lote e `Idempotency-Key`.
 - `cenario2-react/src/SimuladorPedido.jsx` — estado imutável, total derivado com `useMemo`, `AbortController`, `[clienteId]` nas dependências, estados de carregamento/erro, observação como texto, `key` estável, botões acessíveis, envio protegido contra duplo clique.
 - `cenario2-react/test/precos.test.js` — testes do cálculo (ponto flutuante, NaN, quantidade inválida, limite do desconto, formatação).
-
-Testes de componente que eu adicionaria: React Testing Library + MSW (mock da API) cobrindo carregamento, erro, troca de `clienteId` (cancelamento), alteração de quantidade, remoção, botão desabilitado durante o envio e o conteúdo exato do payload enviado (sem `total`).
+- `cenario2-react/test/SimuladorPedido.test.jsx` — testes do componente montado (Vitest + React Testing Library, API simulada): um teste por problema da revisão — sem API key nem N+1, quantidade recalcula o total, remoção com `key` estável, observação exibida como texto (XSS), payload só com id/quantidade + observação e sem total, duplo clique gera um único pedido, retry com a mesma `Idempotency-Key`, troca de `clienteId`, preço pendente sem NaN, erro de carregamento e `clienteId` codificado na URL.
+  > Esses testes encontraram um defeito na própria refatoração: ao apagar a quantidade e digitar 300, o campo exibia `0300`. Corrigido (campo vazio = quantidade 0, que bloqueia o envio).

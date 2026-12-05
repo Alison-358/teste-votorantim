@@ -49,7 +49,7 @@ jobs:
           path: tests/**/TestResults/*.trx
 
   react:
-    name: Cenário 2 (React) - testes do cálculo
+    name: Cenário 2 (React) - testes do componente e do cálculo
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -59,7 +59,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test
+          cache: npm
+          cache-dependency-path: cenario2-react/package-lock.json
+      - run: npm ci
+      - run: npm test
 
   docker:
     name: Docker Compose (smoke test ponta a ponta)

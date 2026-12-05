@@ -96,7 +96,8 @@ export default function SimuladorPedido({ clienteId }) {
               step={1}
               inputMode="numeric"
               aria-labelledby={`nome-${item.produtoId}`}
-              value={item.quantidade}
+              // 0 é exibido como campo vazio: permite apagar e redigitar sem virar "0300".
+              value={item.quantidade || ""}
               onChange={(e) => alterarQuantidade(item.produtoId, e.target.value)}
             />
             <span>{formatarMoeda(precos[item.produtoId])}</span>
