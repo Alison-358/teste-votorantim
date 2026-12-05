@@ -1,0 +1,38 @@
+# Sobe SQL Server + API com um único comando:  docker compose up --build
+# Valores padrão abaixo são APENAS para avaliação local. Para trocar, copie .env.example para .env.
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Desafio#Votorantim2026}
+    ports:
+      - "${SQLSERVER_PORT:-14333}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Propostas.Api/Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Propostas: "Server=sqlserver,1433;Database=Propostas;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Desafio#Votorantim2026};TrustServerCertificate=True;Encrypt=True"
+      Jwt__Key: ${JWT_KEY:-chave-de-desenvolvimento-com-pelo-menos-32-caracteres}
+      Database__AplicarMigrations: "true"
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+volumes:
+  sqlserver-data:

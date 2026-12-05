@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/.vs
+**/node_modules
+tests
+cenario2-react
+.env
+*.md
