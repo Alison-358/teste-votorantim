@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  api:
+    name: API .NET (build + testes unitários + integração)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Testes unitários
+        run: dotnet test tests/Propostas.UnitTests --configuration Release --no-build --logger "trx;LogFileName=unit.trx"
+
+      # Testcontainers sobe um SQL Server 2022 real usando o Docker do runner.
+      - name: Testes de integração (SQL Server via Testcontainers)
+        run: dotnet test tests/Propostas.IntegrationTests --configuration Release --no-build --logger "trx;LogFileName=integration.trx"
+
+      - name: Publicar resultados dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-testes
+          path: tests/**/TestResults/*.trx
+
+  react:
+    name: Cenário 2 (React) - testes do cálculo
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cenario2-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+
+  docker:
+    name: Docker Compose (smoke test ponta a ponta)
+    runs-on: ubuntu-latest
+    needs: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir SQL Server + API
+        run: docker compose up --build -d
+
+      - name: Aguardar API saudável
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/health && exit 0
+            sleep 3
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Smoke test
+        run: |
+          set -e
+          B=http://localhost:8080
+          status() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
+          TOKEN=$(curl -s -X POST "$B/api/dev/token?gestor=true" | jq -r .access_token)
+          AUTH="Authorization: Bearer $TOKEN"
+
+          test "$(status $B/api/propostas)" = 401
+          test "$(status -H "$AUTH" "$B/api/propostas?cliente=Horizonte")" = 200
+          test "$(status -H "$AUTH" $B/api/propostas/999999)" = 404
+          ID=$(curl -s -H "$AUTH" -H "Content-Type: application/json" \
+               -d '{"nomeCliente":"Smoke Test","valor":10.5}' $B/api/propostas | jq -r .id)
+          test "$(status -X DELETE -H "$AUTH" $B/api/propostas/$ID)" = 204
+          echo "Smoke test OK"
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs
+
+      - name: Derrubar ambiente
+        if: always()
+        run: docker compose down -v
