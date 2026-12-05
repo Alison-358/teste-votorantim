@@ -17,7 +17,7 @@ Você recebeu a responsabilidade de revisar uma API usada pelo time comercial pa
 
 | # | Atividade pedida | Onde está a resposta |
 |---|---|---|
-| 1 | Identifique os problemas existentes no código | [README → Cenário 1](../README.md#cenário-1--api-de-propostas-c--aspnet-core--ef-core) (15 problemas) |
+| 1 | Identifique os problemas existentes no código | [README → Cenário 1](../README.md#cenário-1--api-de-propostas-c--aspnet-core--ef-core) (18 problemas) |
 | 2 | Classifique cada problema por gravidade: crítica, alta, média ou baixa | Mesma tabela, coluna **Gravidade** |
 | 3 | Explique o impacto de cada problema | Mesma tabela, coluna **Impacto** |
 | 4 | Proponha as correções necessárias | Mesma tabela, coluna **Correção aplicada** + código em `src/` |
@@ -123,7 +123,7 @@ Você recebeu a responsabilidade de revisar a tela de um simulador e abriu um pu
 
 | # | Atividade pedida | Onde está a resposta |
 |---|---|---|
-| 1 | Identifique os problemas existentes no código | [README → Cenário 2](../README.md#cenário-2--componente-react-simuladorpedido) (17 problemas) |
+| 1 | Identifique os problemas existentes no código | [README → Cenário 2](../README.md#cenário-2--componente-react-simuladorpedido) (18 problemas) |
 | 2 | Classifique cada problema por gravidade | Mesma tabela, coluna **Gravidade** |
 | 3 | Explique o impacto de cada problema | Mesma tabela, coluna **Impacto** |
 | 4 | Proponha as correções necessárias | Mesma tabela, coluna **Correção** |
