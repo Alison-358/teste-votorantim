@@ -44,15 +44,36 @@ Decisões deliberadas para não cair em over-engineering: nada de MediatR, AutoM
 
 ## Como executar
 
-**Pré-requisito:** Docker (Docker Desktop no Windows/macOS).
+**Único pré-requisito:** Docker (Docker Desktop no Windows/macOS) **aberto e rodando**, com pelo menos **2 GB de memória** livres para o SQL Server. Não é preciso instalar .NET, SQL Server nem Node para rodar a API.
 
 ```bash
+git clone https://github.com/Alison-358/teste-votorantim.git
+cd teste-votorantim
 docker compose up --build -d
 ```
 
+- **Na primeira vez leva de 3 a 6 minutos** (download das imagens do .NET e do SQL Server). Nas próximas, segundos.
 - O SQL Server sobe com healthcheck; a API só inicia quando o banco está pronto, aplica as **migrations** e popula dados de exemplo.
-- Swagger: <http://localhost:8080/swagger>
+- **Swagger:** <http://localhost:8080/swagger> — o jeito mais simples de testar, funciona em qualquer sistema operacional.
 - Health check: <http://localhost:8080/health>
+
+### Testando pelo Swagger (passo a passo)
+
+1. Abra <http://localhost:8080/swagger>.
+2. Em **Desenvolvimento → `POST /api/dev/token`**, clique em *Try it out*. Marque `gestor = true` se quiser testar a exclusão, e clique em *Execute*.
+3. Copie o valor de `access_token` da resposta.
+4. Clique em **Authorize** (cadeado no topo), cole o token e confirme.
+5. Use os endpoints de **Propostas**. No `PUT`, envie a `versao` que veio no `GET`; reenviar a mesma versão retorna **409**.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| `port is already allocated` / `bind: address already in use` | Porta 8080 ou 14333 em uso na máquina | Copie `.env.example` para `.env`, troque `API_PORT` e/ou `SQLSERVER_PORT` e rode `docker compose up -d` de novo |
+| `error during connect` / `cannot find the file specified` | Docker Desktop não está aberto | Abra o Docker Desktop e aguarde ficar "running" |
+| SQL Server reiniciando, container `sqlserver` não fica *healthy* | Pouca memória para o Docker | Docker Desktop → Settings → Resources: reserve ao menos 2 GB |
+| Mac com Apple Silicon (M1/M2/M3) | A imagem do SQL Server é só x86-64 | Já tratado no compose (`platform: linux/amd64`). Mantenha *Use Rosetta for x86/amd64 emulation* ativado no Docker Desktop |
+| Quero zerar o banco | — | `docker compose down -v` e suba de novo |
 
 ### Autenticação (ambiente de avaliação)
 

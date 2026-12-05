@@ -4,6 +4,8 @@
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    # A imagem do SQL Server só existe para x86-64: em Macs Apple Silicon o Docker Desktop emula (Rosetta).
+    platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"
