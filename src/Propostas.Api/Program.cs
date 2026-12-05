@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.OpenApi.Models;
 using Propostas.Api.Auth;
 using Propostas.Api.Erros;
@@ -17,7 +18,8 @@ builder.Services
     .AddAutenticacaoJwt(builder.Configuration);
 
 builder.Services
-    .AddControllers()
+    // A API só fala JSON: sem o formatter de texto, o Swagger deixa de oferecer "text/plain".
+    .AddControllers(o => o.OutputFormatters.RemoveType<StringOutputFormatter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddProblemDetails();
