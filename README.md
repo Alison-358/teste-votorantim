@@ -27,7 +27,7 @@ src/
   Propostas.Api             HTTP: controller, autenticação JWT, tratamento de erros, composition root.
 ```
 
-Regra de dependência: `Api → Application ← Infrastructure`, e todos → `Domain`. A Application não conhece EF Core nem HTTP. Isso é **verificado por testes** (`ArquiteturaTests`).
+Regra de dependência: `Api → Application ← Infrastructure`, e todos → `Domain`. A Application não conhece EF Core nem HTTP. Isso é **verificado por testes** (`ArchitectureTests`).
 
 Decisões deliberadas para não cair em over-engineering: nada de MediatR, AutoMapper ou repositório genérico. É um único agregado, e essas peças só acrescentariam indireção.
 
@@ -35,12 +35,12 @@ Decisões deliberadas para não cair em over-engineering: nada de MediatR, AutoM
 
 | Princípio | Onde |
 |---|---|
-| **S**RP | Controller só traduz HTTP; `PropostaService` orquestra o caso de uso; `PropostaRepository` só consulta/persiste; `PropostaConfiguration` só mapeia; `ValidadorDeModelo` só valida; regras de negócio ficam na entidade. |
+| **S**RP | Controller só traduz HTTP; `PropostaService` orquestra o caso de uso; `PropostaRepository` só consulta/persiste; `PropostaConfiguration` só mapeia; `ModelValidator` só valida; regras de negócio ficam na entidade. |
 | **O**CP | Novos tratamentos de erro entram como novos `IExceptionHandler` (ex.: `RegraDeNegocioExceptionHandler`), sem alterar o pipeline. Mapeamentos EF por `IEntityTypeConfiguration`, descobertos automaticamente. |
-| **L**SP | Testes trocam implementações reais por outras (repositório em memória e `UnitOfWorkFake` no lugar do EF Core, `RelogioFixo` no lugar de `TimeProvider.System`) sem mudar o comportamento dos consumidores. |
+| **L**SP | Testes trocam implementações reais por outras (repositório em memória e `FakeUnitOfWork` no lugar do EF Core, `FixedTimeProvider` no lugar de `TimeProvider.System`) sem mudar o comportamento dos consumidores. |
 | **I**SP | Portas pequenas e específicas (`IPropostaRepository`, `IUnitOfWork`) em vez de um `IRepository<T>` genérico com métodos que ninguém usa. |
-| **D**IP | `PropostaService` depende de abstrações definidas na própria Application; a Infrastructure implementa. A exceção do EF (`DbUpdateConcurrencyException`) é traduzida para `ConflitoDeConcorrenciaException` e não vaza para a Application. |
-| Clean Code | Nomes do domínio (em português, como o negócio fala); métodos curtos; sem números mágicos (`TamanhoMaximoNome`, `TamanhoMaximoPagina`); entidade sem setters públicos (encapsulamento); `Resultado<T>` explícito em vez de exceções para fluxos esperados; tempo injetado (`TimeProvider`) para testes determinísticos. |
+| **D**IP | `PropostaService` depende de abstrações definidas na própria Application; a Infrastructure implementa. A exceção do EF (`DbUpdateConcurrencyException`) é traduzida para `ConcurrencyConflictException` e não vaza para a Application. |
+| Clean Code | Nomenclatura do enunciado: conceitos do negócio em português (`Proposta`, `NomeCliente`, `CriarProposta`) e padrões técnicos em inglês (`PropostasController`, `PropostaService`, `IPropostaRepository`, `Result<T>`); um tipo por arquivo; métodos curtos; sem números mágicos (`TamanhoMaximoNome`, `TamanhoMaximoPagina`); entidade sem setters públicos (encapsulamento); `Result<T>` explícito em vez de exceções para fluxos esperados; tempo injetado (`TimeProvider`) para testes determinísticos. |
 
 ---
 
@@ -143,7 +143,7 @@ docker compose down -v     # remove também o volume do banco
 | 4 | PUT e DELETE não tratam id inexistente (NullReferenceException) | **Alta** | Retorna 500 em vez de 404, polui os logs, pode expor detalhes internos e o consumidor não sabe o que aconteceu. | Verificar nulo e retornar 404 Not Found. |
 | 5 | Nenhuma validação de entrada | **Alta** | Valor negativo ou zero, nome vazio e status inexistente são gravados: dados comerciais inconsistentes. | DataAnnotations nos DTOs (validação automática do [ApiController] → 400 com ValidationProblemDetails) e invariantes na própria entidade. |
 | 6 | PUT sem controle de concorrência (last-write-wins) | **Alta** | Dois vendedores editando a mesma proposta: a alteração de um é sobrescrita silenciosamente pela do outro. | Concorrência otimista com coluna Versao. O cliente envia a versão lida; se mudou, 409 Conflict. O UPDATE leva WHERE Versao = @lida (cobre a corrida entre leitura e escrita). |
-| 7 | Parâmetro string cliente não anulável | **Alta** | Com [ApiController] e nullable habilitado (padrão no .NET 6+), o parâmetro vira obrigatório: GET /api/propostas sem cliente retorna 400. O filtro deixa de ser opcional e a listagem geral fica impossível. | Declarar como string? dentro de um objeto de filtro ([FromQuery] PropostaFiltro). |
+| 7 | Parâmetro string cliente não anulável | **Alta** | Com [ApiController] e nullable habilitado (padrão no .NET 6+), o parâmetro vira obrigatório: GET /api/propostas sem cliente retorna 400. O filtro deixa de ser opcional e a listagem geral fica impossível. | Declarar como string? dentro de um objeto de filtro ([FromQuery] PropostaFilter). |
 | 8 | GetProposta retorna Ok(null) para id inexistente | **Média** | O ASP.NET responde 204 No Content. O consumidor não distingue "não existe" de "sem corpo". | Retornar 404 Not Found. |
 | 9 | Operações síncronas (ToList, FirstOrDefault, SaveChanges) e sem CancellationToken | **Média** | Bloqueia threads do pool durante o I/O do banco: sob carga, thread starvation e latência alta. Requisições canceladas continuam executando no banco. | async/await de ponta a ponta, repassando o CancellationToken. |
 | 10 | Entidade do EF exposta na resposta | **Média** | Acopla o contrato público ao modelo do banco, vaza campos internos e cria risco de ciclos de serialização quando surgirem navegações. | DTO de saída (PropostaResponse) projetado direto na consulta SQL. |
@@ -205,7 +205,7 @@ Os testes estão organizados em dois níveis, e os dois rodam no CI a cada push:
 **Unitários:**
 
 - **Domínio:** estado inicial, normalização do nome, invariantes de nome/valor/status, imutabilidade de proposta finalizada, incremento de versão.
-- **Casos de uso** (com `RepositorioEmMemoria` e `UnitOfWorkFake`): paginação inválida não consulta o repositório; criar define status/data/versão no servidor e persiste uma vez; dados inválidos não persistem; atualizar inexistente → não encontrado; versão desatualizada → conflito sem persistir; conflito vindo do banco → conflito; proposta finalizada → conflito; exclusão.
+- **Casos de uso** (com `InMemoryPropostaRepository` e `FakeUnitOfWork`): paginação inválida não consulta o repositório; criar define status/data/versão no servidor e persiste uma vez; dados inválidos não persistem; atualizar inexistente → não encontrado; versão desatualizada → conflito sem persistir; conflito vindo do banco → conflito; proposta finalizada → conflito; exclusão.
 - **Controller:** mapeamento para 200/201/204/400/404/409 e atributos de autorização (controller protegido, `DELETE` só para gestor, nenhum endpoint anônimo).
 - **Arquitetura:** Domain sem dependências; Application sem EF Core/ASP.NET; Infrastructure sem referência à Api.
 

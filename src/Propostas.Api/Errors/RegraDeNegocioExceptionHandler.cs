@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Propostas.Domain;
 
-namespace Propostas.Api.Erros;
+namespace Propostas.Api.Errors;
 
 /// <summary>
 /// Rede de segurança: se uma invariante do domínio for violada sem ter sido barrada antes,

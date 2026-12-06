@@ -14,7 +14,7 @@ public sealed class UnitOfWork(AppDbContext db) : IUnitOfWork
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw new ConflitoDeConcorrenciaException(ex);
+            throw new ConcurrencyConflictException(ex);
         }
     }
 }

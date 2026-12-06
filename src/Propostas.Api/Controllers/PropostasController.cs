@@ -12,14 +12,14 @@ namespace Propostas.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/propostas")]
-[Authorize(Roles = Papeis.Comercial)]
+[Authorize(Roles = Roles.Comercial)]
 public sealed class PropostasController(IPropostaService service) : ControllerBase
 {
     /// <summary>Lista propostas com filtro por cliente e data de criação, paginada.</summary>
     [HttpGet]
-    [ProducesResponseType<PaginaResultado<PropostaResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PagedResult<PropostaResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Listar([FromQuery] PropostaFiltro filtro, CancellationToken ct) =>
+    public async Task<IActionResult> Listar([FromQuery] PropostaFilter filtro, CancellationToken ct) =>
         Traduzir(await service.ListarAsync(filtro, ct), Ok);
 
     [HttpGet("{id:int}")]
@@ -48,18 +48,18 @@ public sealed class PropostasController(IPropostaService service) : ControllerBa
         Traduzir(await service.AtualizarAsync(id, request, ct), Ok);
 
     [HttpDelete("{id:int}")]
-    [Authorize(Policy = Politicas.PodeExcluirPropostas)]
+    [Authorize(Policy = Policies.PodeExcluirPropostas)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Excluir(int id, CancellationToken ct) =>
         await service.ExcluirAsync(id, ct) ? NoContent() : NotFound();
 
-    private IActionResult Traduzir<T>(Resultado<T> resultado, Func<T, IActionResult> sucesso) => resultado.Tipo switch
+    private IActionResult Traduzir<T>(Result<T> resultado, Func<T, IActionResult> sucesso) => resultado.Tipo switch
     {
-        TipoResultado.Sucesso => sucesso(resultado.Valor!),
-        TipoResultado.NaoEncontrado => NotFound(),
-        TipoResultado.Invalido => BadRequest(new ValidationProblemDetails(resultado.Erros!)),
-        TipoResultado.Conflito => Conflict(new ProblemDetails
+        ResultType.Sucesso => sucesso(resultado.Valor!),
+        ResultType.NaoEncontrado => NotFound(),
+        ResultType.Invalido => BadRequest(new ValidationProblemDetails(resultado.Erros!)),
+        ResultType.Conflito => Conflict(new ProblemDetails
         {
             Status = StatusCodes.Status409Conflict,
             Title = "Conflito",

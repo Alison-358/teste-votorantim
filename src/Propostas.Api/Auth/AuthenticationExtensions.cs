@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -6,37 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Propostas.Api.Auth;
 
-public static class Papeis
-{
-    public const string Comercial = "comercial";
-    public const string Gestor = "comercial-gestor";
-}
-
-public static class Politicas
-{
-    public const string PodeExcluirPropostas = nameof(PodeExcluirPropostas);
-}
-
-public sealed class JwtOptions
-{
-    public const string Secao = "Jwt";
-
-    public string Issuer { get; init; } = string.Empty;
-    public string Audience { get; init; } = string.Empty;
-
-    /// <summary>Chave HMAC (mín. 32 bytes). Vem de variável de ambiente/secret, nunca do código.</summary>
-    public string Key { get; init; } = string.Empty;
-
-    public SymmetricSecurityKey ChaveDeAssinatura()
-    {
-        var bytes = Encoding.UTF8.GetBytes(Key);
-        if (bytes.Length < 32)
-            throw new InvalidOperationException("Configure Jwt:Key (variável Jwt__Key) com pelo menos 32 caracteres.");
-        return new SymmetricSecurityKey(bytes);
-    }
-}
-
-public static class AutenticacaoExtensions
+public static class AuthenticationExtensions
 {
     public static IServiceCollection AddAutenticacaoJwt(this IServiceCollection services, IConfiguration configuration)
     {
@@ -62,7 +31,7 @@ public static class AutenticacaoExtensions
             });
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(Politicas.PodeExcluirPropostas, p => p.RequireRole(Papeis.Gestor));
+            .AddPolicy(Policies.PodeExcluirPropostas, p => p.RequireRole(Roles.Gestor));
 
         return services;
     }
@@ -75,7 +44,7 @@ public static class AutenticacaoExtensions
     {
         app.MapPost("/api/dev/token", (bool? gestor, IOptions<JwtOptions> jwt, TimeProvider relogio) =>
             {
-                string[] papeis = gestor == true ? [Papeis.Comercial, Papeis.Gestor] : [Papeis.Comercial];
+                string[] papeis = gestor == true ? [Roles.Comercial, Roles.Gestor] : [Roles.Comercial];
                 var agora = relogio.GetUtcNow().UtcDateTime;
 
                 var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

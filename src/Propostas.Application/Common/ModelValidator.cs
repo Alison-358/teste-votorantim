@@ -6,7 +6,7 @@ namespace Propostas.Application.Common;
 /// Valida DTOs pelas DataAnnotations. O [ApiController] já valida na borda HTTP; validar também
 /// no caso de uso protege chamadas vindas de outros pontos (jobs, mensageria, testes).
 /// </summary>
-public static class ValidadorDeModelo
+public static class ModelValidator
 {
     public static bool EhValido(object modelo, out IDictionary<string, string[]> erros)
     {

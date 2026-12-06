@@ -1,14 +1,5 @@
 namespace Propostas.Domain;
 
-public enum StatusProposta
-{
-    Rascunho,
-    EmAnalise,
-    Aprovada,
-    Recusada,
-    Cancelada
-}
-
 /// <summary>
 /// Agregado Proposta. O estado só muda pelos métodos de domínio, que garantem as invariantes:
 /// Id, status inicial, datas e versão nunca vêm do cliente (evita over-posting).

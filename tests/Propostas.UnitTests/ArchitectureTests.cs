@@ -9,7 +9,7 @@ namespace Propostas.UnitTests;
 /// Protege a regra de dependência da Clean Architecture: as camadas internas
 /// nunca dependem das externas (nem de EF Core / ASP.NET).
 /// </summary>
-public sealed class ArquiteturaTests
+public sealed class ArchitectureTests
 {
     private static readonly Assembly Domain = typeof(Proposta).Assembly;
     private static readonly Assembly Application = typeof(PropostaService).Assembly;

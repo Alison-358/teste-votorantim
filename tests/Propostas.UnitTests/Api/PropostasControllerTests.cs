@@ -11,7 +11,7 @@ namespace Propostas.UnitTests.Api;
 /// <summary>Garante a tradução correta de resultados de negócio para códigos HTTP.</summary>
 public sealed class PropostasControllerTests
 {
-    private readonly Cenario _cenario = new();
+    private readonly TestScenario _cenario = new();
     private readonly PropostasController _controller;
 
     public PropostasControllerTests() => _controller = new PropostasController(_cenario.Servico());
@@ -86,11 +86,11 @@ public sealed class PropostasControllerTests
     public void Controller_exige_perfil_comercial_e_delete_exige_politica_de_gestor()
     {
         var naClasse = typeof(PropostasController).GetCustomAttribute<AuthorizeAttribute>();
-        Assert.Equal(Papeis.Comercial, naClasse?.Roles);
+        Assert.Equal(Roles.Comercial, naClasse?.Roles);
 
         var noDelete = typeof(PropostasController).GetMethod(nameof(PropostasController.Excluir))!
             .GetCustomAttribute<AuthorizeAttribute>();
-        Assert.Equal(Politicas.PodeExcluirPropostas, noDelete?.Policy);
+        Assert.Equal(Policies.PodeExcluirPropostas, noDelete?.Policy);
 
         Assert.DoesNotContain(typeof(PropostasController).GetMethods(),
             m => m.GetCustomAttribute<AllowAnonymousAttribute>() is not null);

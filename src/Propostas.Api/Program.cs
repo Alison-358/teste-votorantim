@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.OpenApi.Models;
 using Propostas.Api.Auth;
-using Propostas.Api.Erros;
+using Propostas.Api.Errors;
 using Propostas.Application;
 using Propostas.Infrastructure;
 using Propostas.Infrastructure.Persistence;

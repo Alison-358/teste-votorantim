@@ -12,7 +12,7 @@ namespace Propostas.IntegrationTests;
 /// collation, precisão de decimal, fuso das datas e concorrência.
 /// </summary>
 [Collection(SqlServerCollection.Nome)]
-public sealed class RepositorioTests(SqlServerFixture banco) : IAsyncLifetime
+public sealed class PropostaRepositoryTests(SqlServerFixture banco) : IAsyncLifetime
 {
     private static readonly DateTime Base = new(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -39,7 +39,7 @@ public sealed class RepositorioTests(SqlServerFixture banco) : IAsyncLifetime
 
         await using var db = banco.NovoContexto();
         var pagina = await new PropostaRepository(db).ListarAsync(
-            new PropostaFiltro { Cliente = "horizonte", Pagina = 1, TamanhoPagina = 2 }, default);
+            new PropostaFilter { Cliente = "horizonte", Pagina = 1, TamanhoPagina = 2 }, default);
 
         // O código original filtrava em memória com string.Contains (case-sensitive) e não achava "horizonte".
         Assert.Equal(3, pagina.Total);
@@ -53,7 +53,7 @@ public sealed class RepositorioTests(SqlServerFixture banco) : IAsyncLifetime
         await InserirAsync("Cliente Novo", 2m, Base.AddDays(10));
 
         await using var db = banco.NovoContexto();
-        var pagina = await new PropostaRepository(db).ListarAsync(new PropostaFiltro { DataInicio = Base.AddDays(5) }, default);
+        var pagina = await new PropostaRepository(db).ListarAsync(new PropostaFilter { DataInicio = Base.AddDays(5) }, default);
 
         Assert.Equal("Cliente Novo", Assert.Single(pagina.Itens).NomeCliente);
     }
@@ -86,7 +86,7 @@ public sealed class RepositorioTests(SqlServerFixture banco) : IAsyncLifetime
         await new UnitOfWork(ctxA).SalvarAsync(default);
 
         b!.Atualizar(300m, StatusProposta.EmAnalise, Base);
-        await Assert.ThrowsAsync<ConflitoDeConcorrenciaException>(() => new UnitOfWork(ctxB).SalvarAsync(default));
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() => new UnitOfWork(ctxB).SalvarAsync(default));
 
         await using var verificacao = banco.NovoContexto();
         Assert.Equal(200m, (await verificacao.Propostas.SingleAsync(p => p.Id == proposta.Id)).Valor);

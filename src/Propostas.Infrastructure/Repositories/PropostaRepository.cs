@@ -12,7 +12,7 @@ public sealed class PropostaRepository(AppDbContext db) : IPropostaRepository
     /// Refatoração do GetPropostas original: filtros, ordenação e paginação são executados
     /// no SQL Server (IQueryable), sem carregar a tabela inteira em memória.
     /// </summary>
-    public async Task<PaginaResultado<PropostaResponse>> ListarAsync(PropostaFiltro filtro, CancellationToken ct)
+    public async Task<PagedResult<PropostaResponse>> ListarAsync(PropostaFilter filtro, CancellationToken ct)
     {
         var query = Filtrar(db.Propostas.AsNoTracking(), filtro);
 
@@ -27,7 +27,7 @@ public sealed class PropostaRepository(AppDbContext db) : IPropostaRepository
                 p.Id, p.NomeCliente, p.Valor, p.Status, p.DataCriacao, p.DataAtualizacao, p.Versao))
             .ToListAsync(ct);
 
-        return new PaginaResultado<PropostaResponse>(itens, filtro.Pagina, filtro.TamanhoPagina, total);
+        return new PagedResult<PropostaResponse>(itens, filtro.Pagina, filtro.TamanhoPagina, total);
     }
 
     public Task<PropostaResponse?> ObterResumoAsync(int id, CancellationToken ct) =>
@@ -45,7 +45,7 @@ public sealed class PropostaRepository(AppDbContext db) : IPropostaRepository
 
     public void Remover(Proposta proposta) => db.Propostas.Remove(proposta);
 
-    private static IQueryable<Proposta> Filtrar(IQueryable<Proposta> query, PropostaFiltro filtro)
+    private static IQueryable<Proposta> Filtrar(IQueryable<Proposta> query, PropostaFilter filtro)
     {
         if (!string.IsNullOrWhiteSpace(filtro.Cliente))
         {

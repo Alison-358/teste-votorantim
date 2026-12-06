@@ -5,7 +5,7 @@ using Propostas.Domain;
 
 namespace Propostas.Infrastructure.Persistence;
 
-public static class InicializadorBanco
+public static class DatabaseInitializer
 {
     private const int MaxTentativas = 10;
     private static readonly TimeSpan IntervaloEntreTentativas = TimeSpan.FromSeconds(5);
@@ -16,7 +16,7 @@ public static class InicializadorBanco
     /// </summary>
     public static async Task AplicarMigrationsAsync(this IServiceProvider services, bool popularDadosExemplo)
     {
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(InicializadorBanco));
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DatabaseInitializer));
 
         for (var tentativa = 1; ; tentativa++)
         {
